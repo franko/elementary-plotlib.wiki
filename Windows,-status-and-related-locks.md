@@ -6,12 +6,23 @@ The classes
 
 all inherit from display_window_status. This latter, **display_window_status**, provides:
 
-- a **mutex** to be used to lock on Window's operations (to be precised)
-- a **status_notifier<window_status_e>** that keep track of the window's status and possibly notify about a status change.
+- a **mutex** to be used to lock on Window's operations (usage precised below)
+- a **status_notifier<window_status_e>** that keep track of the window's status and possibly notifies a requester about a status change.
 
-The display_window_status's mutex is unlocked when the window is waiting for events and locked otherwise. It is initially locked from the window's tread in the method start_blocking. The mutex ensure that the window's status does not change while the mutex is held.
+The display_window_status's mutex is unlocked when the window is waiting for events and locked when the window is processing events. It is initially locked from the window's tread in the method start_blocking() and unlocked when the window is closing.
 
 To be noted: we should ensure that methods like 'set_status' are only called from the window's thread.
+
+### Role of window's mutex
+
+The window's mutex can be accessed only from the lock/unlock methods from display_window_status and they are protected. The windows lives in its own thread and the other threads cannot interact with the window except in the following ways:
+
+- wait_until_notification() method from display_window_status
+- update_region_request() from display_window.
+
+For the first method the correctness is ensured by the status_notifier. A mutex specific of status_notifier ensure that status changes and notify requests are protected.
+
+For the second method, update_region_request(), the correctness is ensured in a platform specific way. **On XWindow the window's mutex is used**. On Windows the SendMessage() function from window's API is used and not mutex are needed. On window_fox the thread-safe FXGUISignal->signal() function is used.
 
 ## notify_request
 
